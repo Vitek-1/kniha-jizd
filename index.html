@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="cs" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Kniha Jízd</title>
+
+    <!-- PWA Web App Meta Tags -->
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#090d16">
+    <meta name="application-name" content="Kniha Jízd">
+    <meta name="apple-mobile-web-app-title" content="Kniha Jízd">
+
+    <!-- Dynamic PWA Manifest via Data URI -->
+    <script>
+        const manifest = {
+            "name": "Kniha Jízd",
+            "short_name": "Kniha Jízd",
+            "start_url": ".",
+            "display": "standalone",
+            "background_color": "#090d16",
+            "theme_color": "#090d16",
+            "icons": [
+                {
+                    "src": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512' fill='%2310b981'><rect width='512' height='512' rx='100' fill='%23131b2e'/><path d='M189.3 128.3c-18.1 0-34.1 11.2-40.3 28.2L120 224H64c-17.7 0-32 14.3-32 32v64c0 17.7 14.3 32 32 32h16c0 35.3 28.7 64 64 64s64-28.7 64-64h104c0 35.3 28.7 64 64 64s64-28.7 64-64h16c17.7 0 32-14.3 32-32v-48c0-26.5-21.5-48-48-48H412.3l-28.9-67.5c-6.2-17-22.2-28.2-40.3-28.2H189.3zM144 384a32 32 0 1 1 0-64 32 32 0 1 1 0 64zm224 0a32 32 0 1 1 0-64 32 32 0 1 1 0 64z' fill='%2310b981'/></svg>",
+                    "sizes": "512x512",
+                    "type": "image/svg+xml"
+                }
+            ]
+        };
+        const manifestBlob = new Blob([JSON.stringify(manifest)], {type: 'application/json'});
+        const manifestURL = URL.createObjectURL(manifestBlob);
+        const link = document.createElement('link');
+        link.rel = 'manifest';
+        link.href = manifestURL;
+        document.head.appendChild(link);
+    </script>
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        samsung: {
+                            blue: '#0381fe',
+                            accent: '#10b981',
+                            darkBg: '#090d16',
+                            cardBg: '#131b2e',
+                            border: '#1f2d48'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- FontAwesome Icons via CDN -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 dark:bg-samsung-darkBg text-slate-800 dark:text-slate-100 font-sans min-h-screen flex flex-col justify-between transition-colors duration-300">
+
+    <!-- Main Container -->
+    <div class="max-w-md w-full mx-auto min-h-screen flex flex-col justify-between p-4 sm:p-6 pb-8">
+        
+        <!-- Header -->
+        <header class="flex justify-between items-center py-2 mb-4">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-emerald-500 to-blue-600 flex items-center justify-center shadow-lg shadow-emerald-500/20">
+                    <i class="fa-solid fa-car-side text-white text-lg"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold tracking-tight">Kniha Jízd</h1>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Moje statistiky</p>
+                </div>
+            </div>
+            
+            <div class="flex items-center gap-2">
+                <button id="themeToggleBtn" class="w-10 h-10 rounded-xl bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-300 dark:hover:bg-slate-700 transition">
+                    <i class="fa-solid fa-moon dark:hidden"></i>
+                    <i class="fa-solid fa-sun hidden dark:block text-amber-400"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Content Area -->
+        <main class="flex-grow flex flex-col gap-5">
+
+            <!-- Total Mileage Card -->
+            <section class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-600 via-teal-600 to-blue-700 p-6 text-white shadow-xl shadow-emerald-500/15">
+                <div class="absolute -right-6 -bottom-6 w-32 h-32 bg-white/10 rounded-full blur-2xl pointer-events-none"></div>
+                <div class="flex justify-between items-start mb-2">
+                    <span class="text-xs font-semibold tracking-wider uppercase text-emerald-100">Celkově najeto</span>
+                    <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-white/20 backdrop-blur-md uppercase tracking-wider">Aktivní</span>
+                </div>
+                <div class="flex items-baseline gap-2 my-2">
+                    <span id="totalKmDisplay" class="text-4xl sm:text-5xl font-extrabold tracking-tight">0</span>
+                    <span class="text-lg font-medium text-emerald-100">km</span>
+                </div>
+                <div class="flex justify-between items-center text-xs text-emerald-100/80 pt-2 border-t border-white/10 mt-3">
+                    <span>Celkem jízd: <strong id="totalRidesCount">0</strong></span>
+                    <span id="lastRideTime">Poslední: -</span>
+                </div>
+            </section>
+
+            <!-- Quick Add Form -->
+            <section class="bg-white dark:bg-samsung-cardBg p-5 rounded-3xl shadow-sm border border-slate-200/80 dark:border-samsung-border">
+                <form id="addRideForm" class="flex flex-col gap-3">
+                    <label for="kmInput" class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Přidat novou jízdu</label>
+                    <div class="relative flex items-center">
+                        <input 
+                            type="number" 
+                            id="kmInput" 
+                            step="0.1" 
+                            min="0.1" 
+                            placeholder="Počet km..." 
+                            required
+                            class="w-full bg-slate-100 dark:bg-slate-900/80 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 rounded-2xl py-4 pl-4 pr-16 text-lg font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500 transition"
+                        >
+                        <span class="absolute right-4 font-bold text-slate-400 dark:text-slate-500">km</span>
+                    </div>
+                    <button 
+                        type="submit" 
+                        class="w-full mt-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-4 rounded-2xl shadow-lg shadow-emerald-500/20 active:scale-[0.98] transition flex items-center justify-center gap-2 text-base"
+                    >
+                        <i class="fa-solid fa-plus text-sm"></i> Uložit jízdu
+                    </button>
+                </form>
+            </section>
+
+            <!-- History Section -->
+            <section class="flex-grow flex flex-col bg-white dark:bg-samsung-cardBg p-5 rounded-3xl shadow-sm border border-slate-200/80 dark:border-samsung-border overflow-hidden min-h-[280px]">
+                <div class="flex justify-between items-center mb-3">
+                    <h2 class="text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Historie jízd</h2>
+                </div>
+
+                <!-- List container -->
+                <div id="ridesList" class="flex-grow overflow-y-auto no-scrollbar space-y-2.5 max-h-[320px] pr-1">
+                    <!-- Dynamic rides items injected here -->
+                </div>
+
+                <!-- Empty state -->
+                <div id="emptyState" class="flex flex-col items-center justify-center my-auto py-8 text-center">
+                    <div class="w-12 h-12 rounded-full bg-slate-100 dark:bg-slate-800/60 flex items-center justify-center text-slate-400 mb-3">
+                        <i class="fa-solid fa-route text-xl"></i>
+                    </div>
+                    <p class="text-sm font-medium text-slate-600 dark:text-slate-300">Zatím nemáte žádné jízdy</p>
+                    <p class="text-xs text-slate-400 dark:text-slate-500 mt-1">Zadejte kilometráž výše a stiskněte Uložit.</p>
+                </div>
+            </section>
+
+        </main>
+
+        <!-- Footer -->
+        <footer class="mt-4 pt-3 border-t border-slate-200 dark:border-slate-800/60 flex justify-between items-center text-xs text-slate-400">
+            <span>Uloženo v zařízení</span>
+            <div class="flex gap-3">
+                <button id="exportDataBtn" class="hover:text-emerald-500 transition">Export</button>
+                <button id="importDataBtn" class="hover:text-emerald-500 transition">Import</button>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Hidden file input for import -->
+    <input type="file" id="importFileInput" class="hidden" accept=".json">
+
+    <!-- Confirmation Modal Dialog for Delete -->
+    <div id="deleteModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 opacity-0 pointer-events-none transition-opacity duration-300 z-50">
+        <div class="bg-white dark:bg-samsung-cardBg w-full max-w-sm rounded-3xl p-6 shadow-2xl border border-slate-200 dark:border-samsung-border transform scale-95 transition-transform duration-300" id="deleteModalCard">
+            <div class="w-12 h-12 rounded-2xl bg-rose-500/10 text-rose-500 flex items-center justify-center mb-4 text-xl">
+                <i class="fa-solid fa-trash-can"></i>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900 dark:text-white mb-1">Smazat jízdu?</h3>
+            <p id="deleteModalDetails" class="text-sm text-slate-500 dark:text-slate-400 mb-6">Opravdu chcete tuto jízdu smazat z historie?</p>
+            
+            <div class="grid grid-cols-2 gap-3">
+                <button id="cancelDeleteBtn" class="py-3 px-4 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-sm transition">
+                    Zrušit
+                </button>
+                <button id="confirmDeleteBtn" class="py-3 px-4 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-semibold text-sm shadow-lg shadow-rose-500/25 transition">
+                    Smazat
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-slate-900 text-white dark:bg-white dark:text-slate-900 px-4 py-3 rounded-2xl shadow-xl flex items-center gap-3 transition-all duration-300 opacity-0 translate-y-10 pointer-events-none z-50 text-xs font-semibold">
+        <i id="toastIcon" class="fa-solid fa-circle-check text-emerald-400 dark:text-emerald-600"></i>
+        <span id="toastMsg">Uloženo</span>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'mileage_tracker_trips_v1';
+        let rides = [];
+        let rideToDeleteId = null;
+
+        // DOM Elements
+        const kmInput = document.getElementById('kmInput');
+        const addRideForm = document.getElementById('addRideForm');
+        const ridesList = document.getElementById('ridesList');
+        const totalKmDisplay = document.getElementById('totalKmDisplay');
+        const totalRidesCount = document.getElementById('totalRidesCount');
+        const lastRideTime = document.getElementById('lastRideTime');
+        const emptyState = document.getElementById('emptyState');
+        const themeToggleBtn = document.getElementById('themeToggleBtn');
+        const toast = document.getElementById('toast');
+        const toastMsg = document.getElementById('toastMsg');
+        const toastIcon = document.getElementById('toastIcon');
+        const exportDataBtn = document.getElementById('exportDataBtn');
+        const importDataBtn = document.getElementById('importDataBtn');
+        const importFileInput = document.getElementById('importFileInput');
+
+        // Modal Elements
+        const deleteModal = document.getElementById('deleteModal');
+        const deleteModalCard = document.getElementById('deleteModalCard');
+        const deleteModalDetails = document.getElementById('deleteModalDetails');
+        const cancelDeleteBtn = document.getElementById('cancelDeleteBtn');
+        const confirmDeleteBtn = document.getElementById('confirmDeleteBtn');
+
+        // Reliable Load from LocalStorage
+        function loadRides() {
+            try {
+                const stored = localStorage.getItem(STORAGE_KEY);
+                rides = stored ? JSON.parse(stored) : [];
+                if (!Array.isArray(rides)) rides = [];
+            } catch (err) {
+                console.error("Chyba při načítání z localStorage:", err);
+                rides = [];
+            }
+        }
+
+        // Reliable Save to LocalStorage
+        function saveRides() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(rides));
+            } catch (err) {
+                console.error("Chyba při ukládání do localStorage:", err);
+                showToast("Nelze uložit data do paměti", true);
+            }
+        }
+
+        // Dark mode configuration
+        if (localStorage.getItem('theme') === 'light') {
+            document.documentElement.classList.remove('dark');
+        } else {
+            document.documentElement.classList.add('dark');
+        }
+
+        themeToggleBtn.addEventListener('click', () => {
+            document.documentElement.classList.toggle('dark');
+            const isDark = document.documentElement.classList.contains('dark');
+            try {
+                localStorage.setItem('theme', isDark ? 'dark' : 'light');
+            } catch(e){}
+        });
+
+        // Format Date in Czech format
+        function formatDate(timestamp) {
+            const d = new Date(timestamp);
+            const dateStr = d.toLocaleDateString('cs-CZ', { day: '2-digit', month: '2-digit', year: 'numeric' });
+            const timeStr = d.toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' });
+            return { dateStr, timeStr };
+        }
+
+        // Toast notification
+        function showToast(message, isError = false) {
+            toastMsg.textContent = message;
+            if (isError) {
+                toastIcon.className = "fa-solid fa-circle-exclamation text-rose-500";
+            } else {
+                toastIcon.className = "fa-solid fa-circle-check text-emerald-400 dark:text-emerald-600";
+            }
+            toast.classList.remove('opacity-0', 'translate-y-10', 'pointer-events-none');
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-10', 'pointer-events-none');
+            }, 2500);
+        }
+
+        // Modal Controls
+        function openDeleteModal(ride) {
+            rideToDeleteId = ride.id;
+            const { dateStr, timeStr } = formatDate(ride.timestamp);
+            deleteModalDetails.textContent = `Chcete smazat jízdu o délce ${parseFloat(ride.km).toLocaleString('cs-CZ')} km ze dne ${dateStr} (${timeStr})?`;
+            
+            deleteModal.classList.remove('opacity-0', 'pointer-events-none');
+            deleteModalCard.classList.remove('scale-95');
+            deleteModalCard.classList.add('scale-100');
+        }
+
+        function closeDeleteModal() {
+            rideToDeleteId = null;
+            deleteModal.classList.add('opacity-0', 'pointer-events-none');
+            deleteModalCard.classList.remove('scale-100');
+            deleteModalCard.classList.add('scale-95');
+        }
+
+        cancelDeleteBtn.addEventListener('click', closeDeleteModal);
+        deleteModal.addEventListener('click', (e) => {
+            if (e.target === deleteModal) closeDeleteModal();
+        });
+
+        confirmDeleteBtn.addEventListener('click', () => {
+            if (rideToDeleteId !== null) {
+                deleteRide(rideToDeleteId);
+                closeDeleteModal();
+            }
+        });
+
+        // Long Press Handler for Items
+        function attachLongPressListener(element, ride) {
+            let timer = null;
+            let startX = 0;
+            let startY = 0;
+            const LONG_PRESS_DURATION = 500;
+
+            const startPress = (x, y) => {
+                startX = x;
+                startY = y;
+                element.classList.add('scale-[0.98]', 'ring-2', 'ring-rose-500/50');
+                timer = setTimeout(() => {
+                    element.classList.remove('scale-[0.98]', 'ring-2', 'ring-rose-500/50');
+                    if (navigator.vibrate) navigator.vibrate(50);
+                    openDeleteModal(ride);
+                }, LONG_PRESS_DURATION);
+            };
+
+            const cancelPress = () => {
+                if (timer) {
+                    clearTimeout(timer);
+                    timer = null;
+                }
+                element.classList.remove('scale-[0.98]', 'ring-2', 'ring-rose-500/50');
+            };
+
+            // Touch events
+            element.addEventListener('touchstart', (e) => {
+                const touch = e.touches[0];
+                startPress(touch.clientX, touch.clientY);
+            }, { passive: true });
+
+            element.addEventListener('touchmove', (e) => {
+                if (!timer) return;
+                const touch = e.touches[0];
+                if (Math.abs(touch.clientX - startX) > 10 || Math.abs(touch.clientY - startY) > 10) {
+                    cancelPress();
+                }
+            }, { passive: true });
+
+            element.addEventListener('touchend', cancelPress);
+            element.addEventListener('touchcancel', cancelPress);
+
+            // Mouse events
+            element.addEventListener('mousedown', (e) => {
+                startPress(e.clientX, e.clientY);
+            });
+            element.addEventListener('mousemove', (e) => {
+                if (!timer) return;
+                if (Math.abs(e.clientX - startX) > 10 || Math.abs(e.clientY - startY) > 10) {
+                    cancelPress();
+                }
+            });
+            element.addEventListener('mouseup', cancelPress);
+            element.addEventListener('mouseleave', cancelPress);
+        }
+
+        // Update UI View
+        function updateUI() {
+            const totalKm = rides.reduce((acc, ride) => acc + parseFloat(ride.km), 0);
+            totalKmDisplay.textContent = totalKm.toLocaleString('cs-CZ', { minimumFractionDigits: 0, maximumFractionDigits: 1 });
+            totalRidesCount.textContent = rides.length;
+
+            if (rides.length > 0) {
+                const { dateStr, timeStr } = formatDate(rides[0].timestamp);
+                lastRideTime.textContent = `Poslední: ${dateStr} (${timeStr})`;
+                emptyState.classList.add('hidden');
+            } else {
+                lastRideTime.textContent = 'Poslední: -';
+                emptyState.classList.remove('hidden');
+            }
+
+            // Render list clean
+            ridesList.innerHTML = '';
+            rides.forEach((ride) => {
+                const { dateStr, timeStr } = formatDate(ride.timestamp);
+
+                const card = document.createElement('div');
+                card.className = 'flex justify-between items-center p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-100 dark:border-slate-800/80 hover:border-slate-200 dark:hover:border-slate-700 transition cursor-pointer select-none';
+
+                card.innerHTML = `
+                    <div class="flex items-center gap-3 w-full">
+                        <div class="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold text-xs shrink-0">
+                            <i class="fa-solid fa-location-arrow"></i>
+                        </div>
+                        <div class="flex-grow flex justify-between items-center">
+                            <div>
+                                <div class="text-sm font-bold text-slate-800 dark:text-slate-100">
+                                    +${parseFloat(ride.km).toLocaleString('cs-CZ')} <span class="text-xs font-semibold text-slate-500">km</span>
+                                </div>
+                                <div class="text-[11px] text-slate-400 dark:text-slate-500 flex items-center gap-2 mt-0.5">
+                                    <span><i class="fa-regular fa-calendar text-[10px] mr-1"></i>${dateStr}</span>
+                                    <span><i class="fa-regular fa-clock text-[10px] mr-1"></i>${timeStr}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+                attachLongPressListener(card, ride);
+                ridesList.appendChild(card);
+            });
+        }
+
+        // Add new ride
+        addRideForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const kmVal = parseFloat(kmInput.value);
+
+            if (isNaN(kmVal) || kmVal <= 0) {
+                showToast("Zadejte platný počet kilometrů", true);
+                return;
+            }
+
+            const newRide = {
+                id: Date.now(),
+                km: kmVal,
+                timestamp: new Date().getTime()
+            };
+
+            rides.unshift(newRide);
+            saveRides();
+            updateUI();
+
+            kmInput.value = '';
+            kmInput.blur();
+            showToast(`Uloženo ${kmVal} km`);
+        });
+
+        // Delete single ride
+        function deleteRide(id) {
+            rides = rides.filter(r => r.id !== id);
+            saveRides();
+            updateUI();
+            showToast("Jízda byla smazána");
+        }
+
+        // Export JSON
+        exportDataBtn.addEventListener('click', () => {
+            if (rides.length === 0) {
+                showToast("Žádná data k exportu", true);
+                return;
+            }
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(rides));
+            const downloadAnchor = document.createElement('a');
+            downloadAnchor.setAttribute("href", dataStr);
+            downloadAnchor.setAttribute("download", `kniha_jizd_${new Date().toISOString().slice(0,10)}.json`);
+            document.body.appendChild(downloadAnchor);
+            downloadAnchor.click();
+            downloadAnchor.remove();
+            showToast("Data exportována");
+        });
+
+        // Import JSON
+        importDataBtn.addEventListener('click', () => {
+            importFileInput.click();
+        });
+
+        importFileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                try {
+                    const imported = JSON.parse(event.target.result);
+                    if (Array.isArray(imported)) {
+                        rides = imported;
+                        saveRides();
+                        updateUI();
+                        showToast("Data byla úspěšně načtena");
+                    } else {
+                        showToast("Neplatný formát souboru", true);
+                    }
+                } catch(err) {
+                    showToast("Chyba při načítání souboru", true);
+                }
+            };
+            reader.readAsText(file);
+        });
+
+        // Initialize App
+        document.addEventListener('DOMContentLoaded', () => {
+            loadRides();
+            updateUI();
+        });
+    </script>
+</body>
+</html>
