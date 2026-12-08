@@ -172,7 +172,7 @@
 
         <!-- Footer -->
         <footer class="mt-4 pt-3 border-t border-slate-200 dark:border-slate-800/60 flex justify-between items-center text-xs text-slate-400">
-            <span>Uloženo v zařízení</span>
+            <span id="syncStatus">Načítání…</span>
             <div class="flex gap-3">
                 <button id="exportDataBtn" class="hover:text-emerald-500 transition">Export</button>
                 <button id="importDataBtn" class="hover:text-emerald-500 transition">Import</button>
@@ -209,10 +209,15 @@
         <span id="toastMsg">Uloženo</span>
     </div>
 
+    <script src="sync-config.js"></script>
     <script>
         const STORAGE_KEY = 'mileage_tracker_trips_v1';
+        const SYNC_API_URL = (window.KNIHA_JIZD_SYNC_URL || '').trim().replace(/\/+$/, '');
         let rides = [];
         let rideToDeleteId = null;
+        let remoteSha = null;
+        let syncInitialized = false;
+        let writePassword = null;
 
         // DOM Elements
         const kmInput = document.getElementById('kmInput');
@@ -229,6 +234,7 @@
         const exportDataBtn = document.getElementById('exportDataBtn');
         const importDataBtn = document.getElementById('importDataBtn');
         const importFileInput = document.getElementById('importFileInput');
+        const syncStatus = document.getElementById('syncStatus');
 
         // Modal Elements
         const deleteModal = document.getElementById('deleteModal');
@@ -237,25 +243,151 @@
         const cancelDeleteBtn = document.getElementById('cancelDeleteBtn');
         const confirmDeleteBtn = document.getElementById('confirmDeleteBtn');
 
-        // Reliable Load from LocalStorage
-        function loadRides() {
+        function isRideList(value) {
+            return Array.isArray(value) && value.every(ride =>
+                ride &&
+                Number.isFinite(ride.id) &&
+                Number.isFinite(ride.km) &&
+                ride.km > 0 &&
+                Number.isFinite(ride.timestamp)
+            );
+        }
+
+        function readLocalRides() {
             try {
                 const stored = localStorage.getItem(STORAGE_KEY);
-                rides = stored ? JSON.parse(stored) : [];
-                if (!Array.isArray(rides)) rides = [];
+                const storedRides = stored ? JSON.parse(stored) : [];
+                return isRideList(storedRides) ? storedRides : [];
             } catch (err) {
                 console.error("Chyba při načítání z localStorage:", err);
-                rides = [];
+                return [];
             }
         }
 
-        // Reliable Save to LocalStorage
-        function saveRides() {
+        function cacheRides(nextRides) {
             try {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(rides));
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(nextRides));
+                return true;
             } catch (err) {
                 console.error("Chyba při ukládání do localStorage:", err);
-                showToast("Nelze uložit data do paměti", true);
+                return false;
+            }
+        }
+
+        function setSyncStatus(message) {
+            syncStatus.textContent = message;
+        }
+
+        async function loadRides() {
+            if (!SYNC_API_URL) {
+                rides = readLocalRides();
+                syncInitialized = true;
+                setSyncStatus("Pouze v tomto zařízení");
+                return;
+            }
+
+            setSyncStatus("Načítání online dat…");
+            try {
+                const response = await fetch(SYNC_API_URL, { cache: 'no-store' });
+                if (!response.ok) {
+                    throw new Error(`Server vrátil stav ${response.status}`);
+                }
+
+                const data = await response.json();
+                if (!isRideList(data.rides) || !(typeof data.sha === 'string' || data.sha === null)) {
+                    throw new Error("Server vrátil neplatná data");
+                }
+
+                rides = data.rides;
+                remoteSha = data.sha;
+                syncInitialized = true;
+                cacheRides(rides);
+                setSyncStatus("Synchronizováno online");
+            } catch (err) {
+                console.error("Chyba při načítání online dat:", err);
+                rides = readLocalRides();
+                syncInitialized = false;
+                setSyncStatus("Chyba online synchronizace");
+                showToast("Online data se nepodařilo načíst; úpravy jsou zablokované", true);
+            }
+        }
+
+        function getWritePassword() {
+            if (writePassword) return writePassword;
+
+            const enteredPassword = window.prompt("Zadej heslo pro zápis do online knihy jízd:");
+            if (!enteredPassword) return null;
+
+            writePassword = enteredPassword;
+            return writePassword;
+        }
+
+        async function saveRides(nextRides) {
+            if (!SYNC_API_URL) {
+                if (!cacheRides(nextRides)) {
+                    showToast("Nelze uložit data do paměti", true);
+                    return false;
+                }
+                rides = nextRides;
+                return true;
+            }
+
+            if (!syncInitialized) {
+                showToast("Online data nejsou načtená; změna nebyla uložena", true);
+                return false;
+            }
+
+            const password = getWritePassword();
+            if (!password) return false;
+
+            try {
+                const response = await fetch(SYNC_API_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${password}`
+                    },
+                    body: JSON.stringify({ rides: nextRides, sha: remoteSha })
+                });
+
+                if (response.status === 401) {
+                    writePassword = null;
+                    throw new Error("Nesprávné heslo pro online zápis");
+                }
+
+                if (response.status === 409) {
+                    const latest = await response.json();
+                    if (!isRideList(latest.rides) || !(typeof latest.sha === 'string' || latest.sha === null)) {
+                        throw new Error("Server vrátil neplatnou aktuální verzi");
+                    }
+                    rides = latest.rides;
+                    remoteSha = latest.sha;
+                    cacheRides(rides);
+                    updateUI();
+                    setSyncStatus("Načtena novější online verze");
+                    showToast("Data se změnila jinde. Načetl jsem aktuální verzi; akci zopakuj.", true);
+                    return false;
+                }
+
+                if (!response.ok) {
+                    throw new Error(`Server vrátil stav ${response.status}`);
+                }
+
+                const result = await response.json();
+                if (typeof result.sha !== 'string') {
+                    throw new Error("Server nevrátil potvrzení uložení");
+                }
+
+                rides = nextRides;
+                remoteSha = result.sha;
+                cacheRides(rides);
+                setSyncStatus("Synchronizováno online");
+                return true;
+            } catch (err) {
+                console.error("Chyba při ukládání online dat:", err);
+                setSyncStatus("Chyba online synchronizace");
+                showToast(err.message || "Online uložení se nezdařilo", true);
+                return false;
             }
         }
 
@@ -319,10 +451,9 @@
             if (e.target === deleteModal) closeDeleteModal();
         });
 
-        confirmDeleteBtn.addEventListener('click', () => {
+        confirmDeleteBtn.addEventListener('click', async () => {
             if (rideToDeleteId !== null) {
-                deleteRide(rideToDeleteId);
-                closeDeleteModal();
+                if (await deleteRide(rideToDeleteId)) closeDeleteModal();
             }
         });
 
@@ -431,7 +562,7 @@
         }
 
         // Add new ride
-        addRideForm.addEventListener('submit', (e) => {
+        addRideForm.addEventListener('submit', async (e) => {
             e.preventDefault();
             const kmVal = parseFloat(kmInput.value);
 
@@ -446,8 +577,7 @@
                 timestamp: new Date().getTime()
             };
 
-            rides.unshift(newRide);
-            saveRides();
+            if (!await saveRides([newRide, ...rides])) return;
             updateUI();
 
             kmInput.value = '';
@@ -456,11 +586,12 @@
         });
 
         // Delete single ride
-        function deleteRide(id) {
-            rides = rides.filter(r => r.id !== id);
-            saveRides();
+        async function deleteRide(id) {
+            const nextRides = rides.filter(r => r.id !== id);
+            if (!await saveRides(nextRides)) return false;
             updateUI();
             showToast("Jízda byla smazána");
+            return true;
         }
 
         // Export JSON
@@ -489,12 +620,11 @@
             if (!file) return;
 
             const reader = new FileReader();
-            reader.onload = function(event) {
+            reader.onload = async function(event) {
                 try {
                     const imported = JSON.parse(event.target.result);
-                    if (Array.isArray(imported)) {
-                        rides = imported;
-                        saveRides();
+                    if (isRideList(imported)) {
+                        if (!await saveRides(imported)) return;
                         updateUI();
                         showToast("Data byla úspěšně načtena");
                     } else {
@@ -505,11 +635,12 @@
                 }
             };
             reader.readAsText(file);
+            importFileInput.value = '';
         });
 
         // Initialize App
-        document.addEventListener('DOMContentLoaded', () => {
-            loadRides();
+        document.addEventListener('DOMContentLoaded', async () => {
+            await loadRides();
             updateUI();
         });
     </script>

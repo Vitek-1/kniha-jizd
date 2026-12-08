@@ -1,0 +1,11 @@
+name = "kniha-jizd-sync"
+main = "src/index.mjs"
+compatibility_date = "2026-12-08"
+workers_dev = true
+
+[vars]
+GITHUB_OWNER = "Vitek-1"
+GITHUB_REPO = "kniha-jizd"
+GITHUB_BRANCH = "main"
+GITHUB_FILE_PATH = "kniha_jizd.json"
+ALLOWED_ORIGIN = "https://vitek-1.github.io"
